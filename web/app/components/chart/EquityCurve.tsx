@@ -1,4 +1,4 @@
-import { useRef, useEffect } from 'react'
+import { useRef, useEffect, useState } from 'react'
 import {
   createChart,
   LineSeries,
@@ -7,6 +7,7 @@ import {
   type Time,
   ColorType,
 } from 'lightweight-charts'
+import { useChartSync } from './ChartSyncContext'
 
 interface EquityCurveProps {
   data: { date: string; value: number }[]
@@ -16,6 +17,10 @@ export function EquityCurve({ data }: EquityCurveProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const chartRef = useRef<IChartApi | null>(null)
   const seriesRef = useRef<ISeriesApi<'Line'> | null>(null)
+  const [chartApi, setChartApi] = useState<IChartApi | null>(null)
+  const [seriesApi, setSeriesApi] = useState<ISeriesApi<'Line'> | null>(null)
+
+  useChartSync('equity', chartApi, seriesApi)
 
   useEffect(() => {
     if (!containerRef.current) return
@@ -50,11 +55,15 @@ export function EquityCurve({ data }: EquityCurveProps) {
 
     chartRef.current = chart
     seriesRef.current = series
+    setChartApi(chart)
+    setSeriesApi(series)
 
     return () => {
       chart.remove()
       chartRef.current = null
       seriesRef.current = null
+      setChartApi(null)
+      setSeriesApi(null)
     }
   }, [])
 

@@ -1,4 +1,4 @@
-import { useRef, useEffect, useMemo } from 'react'
+import { useRef, useEffect, useMemo, useState } from 'react'
 import {
   createChart,
   AreaSeries,
@@ -7,6 +7,7 @@ import {
   type Time,
   ColorType,
 } from 'lightweight-charts'
+import { useChartSync } from './ChartSyncContext'
 
 interface DrawdownChartProps {
   equityCurve: { date: string; value: number }[]
@@ -16,6 +17,10 @@ export function DrawdownChart({ equityCurve }: DrawdownChartProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const chartRef = useRef<IChartApi | null>(null)
   const seriesRef = useRef<ISeriesApi<'Area'> | null>(null)
+  const [chartApi, setChartApi] = useState<IChartApi | null>(null)
+  const [seriesApi, setSeriesApi] = useState<ISeriesApi<'Area'> | null>(null)
+
+  useChartSync('drawdown', chartApi, seriesApi)
 
   const drawdownData = useMemo(() => {
     if (equityCurve.length === 0) return []
@@ -62,11 +67,15 @@ export function DrawdownChart({ equityCurve }: DrawdownChartProps) {
 
     chartRef.current = chart
     seriesRef.current = series
+    setChartApi(chart)
+    setSeriesApi(series)
 
     return () => {
       chart.remove()
       chartRef.current = null
       seriesRef.current = null
+      setChartApi(null)
+      setSeriesApi(null)
     }
   }, [])
 

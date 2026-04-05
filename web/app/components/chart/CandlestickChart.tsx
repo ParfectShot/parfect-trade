@@ -1,4 +1,4 @@
-import { useRef, useEffect } from 'react'
+import { useRef, useEffect, useState } from 'react'
 import {
   createChart,
   createSeriesMarkers,
@@ -13,6 +13,7 @@ import {
   ColorType,
 } from 'lightweight-charts'
 import type { OHLCVPoint, SignalPoint } from '~/lib/types'
+import { useChartSync } from './ChartSyncContext'
 
 interface CandlestickChartProps {
   ohlcv: OHLCVPoint[]
@@ -38,10 +39,14 @@ export function CandlestickChart({
 }: CandlestickChartProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const chartRef = useRef<IChartApi | null>(null)
+  const [chartApi, setChartApi] = useState<IChartApi | null>(null)
   const candleSeriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null)
+  const [candleSeriesApi, setCandleSeriesApi] = useState<ISeriesApi<'Candlestick'> | null>(null)
   const volumeSeriesRef = useRef<ISeriesApi<'Histogram'> | null>(null)
   const indicatorSeriesRefs = useRef<Map<string, ISeriesApi<'Line'>>>(new Map())
   const markersRef = useRef<ISeriesMarkersPluginApi<Time> | null>(null)
+
+  useChartSync('candlestick', chartApi, candleSeriesApi)
 
   // Create chart once
   useEffect(() => {
@@ -91,12 +96,16 @@ export function CandlestickChart({
     chartRef.current = chart
     candleSeriesRef.current = candleSeries
     volumeSeriesRef.current = volumeSeries
+    setChartApi(chart)
+    setCandleSeriesApi(candleSeries)
 
     return () => {
       chart.remove()
       chartRef.current = null
       candleSeriesRef.current = null
       volumeSeriesRef.current = null
+      setChartApi(null)
+      setCandleSeriesApi(null)
       indicatorSeriesRefs.current.clear()
     }
   }, [])

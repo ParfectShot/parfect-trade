@@ -7,6 +7,7 @@ import { MetricsStrip } from '~/components/backtest/MetricsStrip'
 import { CandlestickChart } from '~/components/chart/CandlestickChart'
 import { EquityCurve } from '~/components/chart/EquityCurve'
 import { DrawdownChart } from '~/components/chart/DrawdownChart'
+import { ChartSyncProvider } from '~/components/chart/ChartSyncContext'
 import { TradeLog } from '~/components/backtest/TradeLog'
 import { LoadingState } from '~/components/ui/LoadingState'
 
@@ -93,16 +94,18 @@ function BacktestPage() {
       {result && !backtestQuery.isFetching && (
         <>
           <MetricsStrip result={result} />
-          <CandlestickChart
-            ohlcv={result.ohlcv}
-            signals={result.signals}
-            indicatorData={result.indicator_data}
-            strategy={search.strategy}
-          />
-          <div className="grid grid-cols-1 gap-0">
-            <EquityCurve data={result.equity_curve} />
-            <DrawdownChart equityCurve={result.equity_curve} />
-          </div>
+          <ChartSyncProvider>
+            <CandlestickChart
+              ohlcv={result.ohlcv}
+              signals={result.signals}
+              indicatorData={result.indicator_data}
+              strategy={search.strategy}
+            />
+            <div className="grid grid-cols-1 gap-0">
+              <EquityCurve data={result.equity_curve} />
+              <DrawdownChart equityCurve={result.equity_curve} />
+            </div>
+          </ChartSyncProvider>
           <TradeLog trades={result.trades} />
         </>
       )}
