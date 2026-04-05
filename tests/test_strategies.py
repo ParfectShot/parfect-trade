@@ -1,0 +1,73 @@
+"""Tests for strategy signal generation."""
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from parfect_trade.strategies import get_strategy
+from parfect_trade.backtest import run_backtest
+
+
+def make_fake_ohlcv(n: int = 200, trend: str = "up") -> pd.DataFrame:
+    """Generate synthetic OHLCV data for testing."""
+    dates = pd.bdate_range(start="2023-01-01", periods=n)
+    np.random.seed(42)
+
+    if trend == "up":
+        close = 100 + np.cumsum(np.random.randn(n) * 0.5 + 0.1)
+    elif trend == "down":
+        close = 200 + np.cumsum(np.random.randn(n) * 0.5 - 0.1)
+    else:
+        close = 150 + np.cumsum(np.random.randn(n) * 0.5)
+
+    close = np.maximum(close, 10)  # Floor at 10
+
+    return pd.DataFrame(
+        {
+            "open": close * (1 + np.random.randn(n) * 0.005),
+            "high": close * (1 + np.abs(np.random.randn(n) * 0.01)),
+            "low": close * (1 - np.abs(np.random.randn(n) * 0.01)),
+            "close": close,
+            "volume": np.random.randint(100_000, 10_000_000, size=n),
+        },
+        index=dates,
+    )
+
+
+class TestStrategies:
+    def test_ema_crossover_generates_signals(self):
+        df = make_fake_ohlcv()
+        strategy = get_strategy("ema_crossover")
+        result_df = strategy.generate_signals(df)
+
+        assert "signal" in result_df.columns
+        assert set(result_df["signal"].unique()).issubset({-1, 0, 1})
+        assert (result_df["signal"] != 0).sum() > 0  # At least some signals
+
+    def test_rsi_generates_signals(self):
+        df = make_fake_ohlcv()
+        strategy = get_strategy("rsi")
+        result_df = strategy.generate_signals(df)
+
+        assert "signal" in result_df.columns
+        assert "rsi" in result_df.columns
+
+    def test_breakout_generates_signals(self):
+        df = make_fake_ohlcv(trend="up")
+        strategy = get_strategy("breakout")
+        result_df = strategy.generate_signals(df)
+
+        assert "signal" in result_df.columns
+
+    def test_backtest_returns_metrics(self):
+        df = make_fake_ohlcv()
+        strategy = get_strategy("ema_crossover")
+        result = run_backtest(strategy, df, "TEST")
+
+        assert result.total_trades >= 0
+        assert result.equity_curve is not None
+        assert len(result.equity_curve) > 0
+
+    def test_unknown_strategy_raises(self):
+        with pytest.raises(ValueError, match="Unknown strategy"):
+            get_strategy("nonexistent")
