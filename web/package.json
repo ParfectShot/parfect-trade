@@ -1,0 +1,29 @@
+{
+  "name": "parfect-trade-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@tanstack/react-query": "^5",
+    "@tanstack/react-router": "^1",
+    "@tanstack/react-start": "^1",
+    "@tanstack/react-table": "^8",
+    "clsx": "^2",
+    "lightweight-charts": "^5",
+    "react": "^19",
+    "react-dom": "^19"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "^6.0.1",
+    "tailwindcss": "^4",
+    "typescript": "^5.7",
+    "vite": "^8.0.3"
+  }
+}

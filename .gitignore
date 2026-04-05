@@ -7,3 +7,5 @@ dist/
 *.parquet
 *.png
 .parfect-trade/
+web/node_modules/
+web/dist/
