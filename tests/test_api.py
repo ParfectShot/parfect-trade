@@ -37,9 +37,9 @@ class TestStrategies:
         assert resp.status_code == 200
         data = resp.json()
         assert isinstance(data, list)
-        assert len(data) == 3
+        assert len(data) == 5
         names = {s["name"] for s in data}
-        assert names == {"ema_crossover", "rsi", "breakout"}
+        assert names == {"ema_crossover", "rsi", "breakout", "vwap_reversion", "multi_timeframe_trend"}
 
     def test_strategy_has_params(self):
         resp = client.get("/api/strategies")
@@ -245,6 +245,24 @@ class TestBacktest:
             assert "pnl" in trade
             assert "pnl_pct" in trade
             assert "holding_days" in trade
+
+    @patch("api.routes.backtest.fetch_ohlcv")
+    def test_backtest_float_params_coerced_to_int(self, mock_fetch):
+        """Params arrive as floats from JSON — whole-number floats must be coerced to int."""
+        df = _make_ohlcv_df(200)
+        mock_fetch.return_value = df
+
+        resp = client.post(
+            "/api/backtest",
+            json={
+                "symbol": "RELIANCE",
+                "strategy": "ema_crossover",
+                "params": {"fast": 9.0, "slow": 21.0},
+            },
+        )
+        assert resp.status_code == 200
+        data = resp.json()
+        assert data["strategy_name"] == "ema_crossover"
 
     @patch("api.routes.backtest.fetch_ohlcv")
     def test_backtest_equity_curve_structure(self, mock_fetch):

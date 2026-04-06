@@ -34,8 +34,14 @@ def _run_single_backtest(
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"Failed to fetch data for {symbol}: {e}")
 
+    # Coerce whole-number floats to int (JSON doesn't distinguish int/float)
+    coerced_params = {
+        k: int(v) if isinstance(v, float) and v.is_integer() else v
+        for k, v in params.items()
+    }
+
     try:
-        strategy = get_strategy(strategy_name, **params)
+        strategy = get_strategy(strategy_name, **coerced_params)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
