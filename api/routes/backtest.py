@@ -1,5 +1,6 @@
 """POST /api/backtest, POST /api/compare — core backtest endpoints."""
 
+import inspect
 import uuid
 
 from fastapi import APIRouter, HTTPException
@@ -15,7 +16,7 @@ from api.schemas import (
 )
 from parfect_trade.backtest import run_backtest
 from parfect_trade.data import fetch_ohlcv
-from parfect_trade.strategies import get_strategy
+from parfect_trade.strategies import STRATEGIES, get_strategy
 
 router = APIRouter()
 
@@ -39,6 +40,12 @@ def _run_single_backtest(
         k: int(v) if isinstance(v, float) and v.is_integer() else v
         for k, v in params.items()
     }
+
+    # Filter to only params accepted by the strategy constructor
+    strategy_cls = STRATEGIES.get(strategy_name)
+    if strategy_cls:
+        valid_params = set(inspect.signature(strategy_cls.__init__).parameters.keys()) - {"self"}
+        coerced_params = {k: v for k, v in coerced_params.items() if k in valid_params}
 
     try:
         strategy = get_strategy(strategy_name, **coerced_params)

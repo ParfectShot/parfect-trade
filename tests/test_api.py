@@ -265,6 +265,24 @@ class TestBacktest:
         assert data["strategy_name"] == "ema_crossover"
 
     @patch("api.routes.backtest.fetch_ohlcv")
+    def test_backtest_unknown_params_ignored(self, mock_fetch):
+        """Unknown params (e.g. stale from frontend) should be silently filtered out."""
+        df = _make_ohlcv_df(200)
+        mock_fetch.return_value = df
+
+        resp = client.post(
+            "/api/backtest",
+            json={
+                "symbol": "RELIANCE",
+                "strategy": "ema_crossover",
+                "params": {"fast": 9, "slow": 21, "bogus_param": 42, "rsi_period": 14},
+            },
+        )
+        assert resp.status_code == 200
+        data = resp.json()
+        assert data["strategy_name"] == "ema_crossover"
+
+    @patch("api.routes.backtest.fetch_ohlcv")
     def test_backtest_equity_curve_structure(self, mock_fetch):
         df = _make_ohlcv_df(200)
         mock_fetch.return_value = df
