@@ -43,13 +43,23 @@ export function StrategyForm({
             onChange={(e) => {
               const name = e.target.value
               const strat = strategies.find((s) => s.name === name)
+
+              // Clear ALL strategy param keys to remove stale params from previous strategy
+              const clearParams: Record<string, undefined> = {}
+              for (const s of strategies) {
+                for (const p of s.params) {
+                  clearParams[p.name] = undefined
+                }
+              }
+
+              // Set new strategy defaults
               const paramDefaults: Record<string, number> = {}
               if (strat) {
                 for (const p of strat.params) {
                   paramDefaults[p.name] = p.default
                 }
               }
-              onUpdate({ strategy: name || undefined, ...paramDefaults })
+              onUpdate({ ...clearParams, strategy: name || undefined, ...paramDefaults })
             }}
             className="w-full h-9 rounded-md border border-border bg-surface px-3 text-sm text-text focus:outline-none focus:border-accent"
           >
