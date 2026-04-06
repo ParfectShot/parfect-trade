@@ -32,11 +32,13 @@ class BaseStrategy(ABC):
 from parfect_trade.strategies.ema_crossover import EmaCrossover
 from parfect_trade.strategies.rsi_mean_reversion import RsiMeanReversion
 from parfect_trade.strategies.breakout import BreakoutHighVolume
+from parfect_trade.strategies.vwap_reversion import VwapReversion
 
 STRATEGIES: dict[str, type[BaseStrategy]] = {
     "ema_crossover": EmaCrossover,
     "rsi": RsiMeanReversion,
     "breakout": BreakoutHighVolume,
+    "vwap_reversion": VwapReversion,
 }
 
 

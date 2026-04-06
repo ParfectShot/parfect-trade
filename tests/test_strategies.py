@@ -68,6 +68,52 @@ class TestStrategies:
         assert result.equity_curve is not None
         assert len(result.equity_curve) > 0
 
+    def test_vwap_reversion_generates_signals(self):
+        df = make_fake_ohlcv(trend="sideways")
+        strategy = get_strategy("vwap_reversion", rsi_entry=50.0, volume_threshold=0.5)
+        result_df = strategy.generate_signals(df)
+
+        assert "signal" in result_df.columns
+        assert set(result_df["signal"].unique()).issubset({-1, 0, 1})
+        assert (result_df["signal"] != 0).sum() > 0  # At least some signals
+
+    def test_vwap_reversion_indicator_columns(self):
+        df = make_fake_ohlcv()
+        strategy = get_strategy("vwap_reversion")
+        result_df = strategy.generate_signals(df)
+
+        assert "vwap" in result_df.columns
+        assert "rsi" in result_df.columns
+        assert "ema_trend" in result_df.columns
+
+    def test_vwap_reversion_custom_params(self):
+        df = make_fake_ohlcv()
+        strategy = get_strategy(
+            "vwap_reversion",
+            vwap_period=15,
+            rsi_period=10,
+            rsi_entry=35.0,
+            rsi_exit=70.0,
+            volume_threshold=0.6,
+            ema_trend_period=40,
+            target_pct=0.03,
+            stop_loss_pct=0.04,
+            max_hold_days=10,
+        )
+        result_df = strategy.generate_signals(df)
+
+        assert "signal" in result_df.columns
+        assert set(result_df["signal"].unique()).issubset({-1, 0, 1})
+
+    def test_vwap_reversion_backtest(self):
+        df = make_fake_ohlcv()
+        strategy = get_strategy("vwap_reversion")
+        result = run_backtest(strategy, df, "TEST")
+
+        assert result.total_trades >= 0
+        assert result.equity_curve is not None
+        assert len(result.equity_curve) > 0
+
     def test_unknown_strategy_raises(self):
         with pytest.raises(ValueError, match="Unknown strategy"):
             get_strategy("nonexistent")

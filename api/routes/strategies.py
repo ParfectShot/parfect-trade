@@ -29,6 +29,29 @@ STRATEGY_PARAMS: dict[str, list[dict]] = {
             "default": 2.0, "min": 1.0, "max": 4.0, "step": 0.5,
         },
     ],
+    "vwap_reversion": [
+        {"name": "vwap_period", "type": "int", "default": 20, "min": 10, "max": 30, "step": 5},
+        {"name": "rsi_period", "type": "int", "default": 14, "min": 10, "max": 14, "step": 4},
+        {"name": "rsi_entry", "type": "float", "default": 40, "min": 35, "max": 45, "step": 5},
+        {"name": "rsi_exit", "type": "float", "default": 65, "min": 60, "max": 70, "step": 5},
+        {
+            "name": "volume_threshold", "type": "float",
+            "default": 0.8, "min": 0.6, "max": 1.0, "step": 0.1,
+        },
+        {
+            "name": "ema_trend_period", "type": "int",
+            "default": 50, "min": 50, "max": 100, "step": 50,
+        },
+        {
+            "name": "target_pct", "type": "float",
+            "default": 0.02, "min": 0.015, "max": 0.03, "step": 0.005,
+        },
+        {
+            "name": "stop_loss_pct", "type": "float",
+            "default": 0.05, "min": 0.03, "max": 0.07, "step": 0.01,
+        },
+        {"name": "max_hold_days", "type": "int", "default": 15, "min": 10, "max": 20, "step": 5},
+    ],
 }
 
 # Per-strategy indicator column whitelist for extraction
@@ -36,6 +59,7 @@ STRATEGY_INDICATORS: dict[str, list[str]] = {
     "ema_crossover": ["ema_fast", "ema_slow"],
     "rsi": ["rsi"],
     "breakout": ["atr", "highest_high"],
+    "vwap_reversion": ["vwap", "rsi", "ema_trend"],
 }
 
 
