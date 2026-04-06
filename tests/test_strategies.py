@@ -114,6 +114,67 @@ class TestStrategies:
         assert result.equity_curve is not None
         assert len(result.equity_curve) > 0
 
+    def test_multi_timeframe_trend_generates_signals(self):
+        df = make_fake_ohlcv(n=300, trend="up")
+        strategy = get_strategy(
+            "multi_timeframe_trend",
+            pullback_lookback=5,
+            macd_exit_days=2,
+        )
+        result_df = strategy.generate_signals(df)
+
+        assert "signal" in result_df.columns
+        assert set(result_df["signal"].unique()).issubset({-1, 0, 1})
+        assert (result_df["signal"] != 0).sum() > 0
+
+    def test_multi_timeframe_trend_indicator_columns(self):
+        df = make_fake_ohlcv(n=300)
+        strategy = get_strategy("multi_timeframe_trend")
+        result_df = strategy.generate_signals(df)
+
+        assert "daily_ema" in result_df.columns
+        assert "macd_histogram" in result_df.columns
+        assert "atr" in result_df.columns
+
+    def test_multi_timeframe_trend_weekly_resampling(self):
+        df = make_fake_ohlcv(n=300)
+        strategy = get_strategy("multi_timeframe_trend")
+        result_df = strategy.generate_signals(df)
+
+        assert "weekly_uptrend" in result_df.columns
+        assert result_df["weekly_uptrend"].dtype == bool
+
+    def test_multi_timeframe_trend_custom_params(self):
+        df = make_fake_ohlcv(n=300, trend="up")
+        strategy = get_strategy(
+            "multi_timeframe_trend",
+            weekly_ema_period=40,
+            daily_ema_period=15,
+            pullback_lookback=5,
+            macd_fast=8,
+            macd_slow=21,
+            macd_signal=7,
+            macd_exit_days=2,
+            atr_period=10,
+            atr_stop_mult=1.5,
+            trailing_high_period=5,
+            max_hold_days=20,
+            hard_stop_pct=0.05,
+        )
+        result_df = strategy.generate_signals(df)
+
+        assert "signal" in result_df.columns
+        assert set(result_df["signal"].unique()).issubset({-1, 0, 1})
+
+    def test_multi_timeframe_trend_backtest(self):
+        df = make_fake_ohlcv(n=300, trend="up")
+        strategy = get_strategy("multi_timeframe_trend")
+        result = run_backtest(strategy, df, "TEST")
+
+        assert result.total_trades >= 0
+        assert result.equity_curve is not None
+        assert len(result.equity_curve) > 0
+
     def test_unknown_strategy_raises(self):
         with pytest.raises(ValueError, match="Unknown strategy"):
             get_strategy("nonexistent")

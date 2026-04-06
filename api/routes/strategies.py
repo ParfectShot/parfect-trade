@@ -52,6 +52,56 @@ STRATEGY_PARAMS: dict[str, list[dict]] = {
         },
         {"name": "max_hold_days", "type": "int", "default": 15, "min": 10, "max": 20, "step": 5},
     ],
+    "multi_timeframe_trend": [
+        {
+            "name": "weekly_ema_period", "type": "int",
+            "default": 50, "min": 30, "max": 100, "step": 10,
+        },
+        {
+            "name": "daily_ema_period", "type": "int",
+            "default": 21, "min": 15, "max": 30, "step": 3,
+        },
+        {
+            "name": "pullback_lookback", "type": "int",
+            "default": 3, "min": 2, "max": 5, "step": 1,
+        },
+        {
+            "name": "macd_fast", "type": "int",
+            "default": 12, "min": 8, "max": 12, "step": 4,
+        },
+        {
+            "name": "macd_slow", "type": "int",
+            "default": 26, "min": 21, "max": 26, "step": 5,
+        },
+        {
+            "name": "macd_signal", "type": "int",
+            "default": 9, "min": 7, "max": 9, "step": 2,
+        },
+        {
+            "name": "macd_exit_days", "type": "int",
+            "default": 3, "min": 2, "max": 5, "step": 1,
+        },
+        {
+            "name": "atr_period", "type": "int",
+            "default": 14, "min": 10, "max": 20, "step": 2,
+        },
+        {
+            "name": "atr_stop_mult", "type": "float",
+            "default": 2.0, "min": 1.5, "max": 2.5, "step": 0.25,
+        },
+        {
+            "name": "trailing_high_period", "type": "int",
+            "default": 10, "min": 5, "max": 15, "step": 5,
+        },
+        {
+            "name": "max_hold_days", "type": "int",
+            "default": 30, "min": 20, "max": 40, "step": 5,
+        },
+        {
+            "name": "hard_stop_pct", "type": "float",
+            "default": 0.07, "min": 0.05, "max": 0.10, "step": 0.01,
+        },
+    ],
 }
 
 # Per-strategy indicator column whitelist for extraction
@@ -60,6 +110,7 @@ STRATEGY_INDICATORS: dict[str, list[str]] = {
     "rsi": ["rsi"],
     "breakout": ["atr", "highest_high"],
     "vwap_reversion": ["vwap", "rsi", "ema_trend"],
+    "multi_timeframe_trend": ["daily_ema", "macd_histogram", "atr"],
 }
 
 

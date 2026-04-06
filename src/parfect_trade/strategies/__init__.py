@@ -33,12 +33,14 @@ from parfect_trade.strategies.ema_crossover import EmaCrossover
 from parfect_trade.strategies.rsi_mean_reversion import RsiMeanReversion
 from parfect_trade.strategies.breakout import BreakoutHighVolume
 from parfect_trade.strategies.vwap_reversion import VwapReversion
+from parfect_trade.strategies.multi_timeframe_trend import MultiTimeframeTrend
 
 STRATEGIES: dict[str, type[BaseStrategy]] = {
     "ema_crossover": EmaCrossover,
     "rsi": RsiMeanReversion,
     "breakout": BreakoutHighVolume,
     "vwap_reversion": VwapReversion,
+    "multi_timeframe_trend": MultiTimeframeTrend,
 }
 
 
