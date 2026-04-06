@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter
 
-from api.schemas import ParamInfo, StrategyInfo
+from api.schemas import ParamDoc, ParamInfo, StrategyCombination, StrategyDoc, StrategyInfo
 from parfect_trade.strategies import STRATEGIES
 
 router = APIRouter()
@@ -114,6 +114,140 @@ STRATEGY_INDICATORS: dict[str, list[str]] = {
 }
 
 
+STRATEGY_DOCS_DATA: dict[str, dict] = {
+    "ema_crossover": {
+        "long_description": (
+            "Buy when fast EMA crosses above slow EMA, sell on cross below. "
+            "Default: 9/21 EMA — good for 7-15 day swing trades."
+        ),
+        "combinations": [
+            {
+                "name": "Default",
+                "description": "Standard 9/21 EMA crossover for swing trades.",
+                "params": {"fast": 9, "slow": 21},
+            },
+        ],
+    },
+    "rsi": {
+        "long_description": (
+            "Buy when RSI drops below oversold threshold, sell above overbought. "
+            "Works well on quality large-caps that tend to revert."
+        ),
+        "combinations": [
+            {
+                "name": "Default",
+                "description": "Standard RSI mean-reversion settings.",
+                "params": {"period": 14, "oversold": 30, "overbought": 60},
+            },
+        ],
+    },
+    "breakout": {
+        "long_description": (
+            "Buy when price breaks N-day high with above-average volume. "
+            "Sell when price drops below trailing stop (ATR-based). "
+            "Good for 15-30 day positional trades."
+        ),
+        "combinations": [
+            {
+                "name": "Default",
+                "description": "Standard 20-day breakout with volume confirmation.",
+                "params": {
+                    "lookback": 20,
+                    "volume_mult": 1.5,
+                    "atr_period": 14,
+                    "atr_stop_mult": 2.0,
+                },
+            },
+        ],
+    },
+    "vwap_reversion": {
+        "long_description": (
+            "Buy when price is below VWAP with low RSI and uptrend confirmation. "
+            "Uses rolling VWAP, RSI, and EMA trend filter for entries. "
+            "Exits on target, RSI recovery, stop-loss, or time expiry."
+        ),
+        "combinations": [
+            {
+                "name": "Default",
+                "description": "Standard VWAP reversion with trend filter.",
+                "params": {
+                    "vwap_period": 20,
+                    "rsi_period": 14,
+                    "rsi_entry": 40,
+                    "rsi_exit": 65,
+                    "volume_threshold": 0.8,
+                    "ema_trend_period": 50,
+                    "target_pct": 0.02,
+                    "stop_loss_pct": 0.05,
+                    "max_hold_days": 15,
+                },
+            },
+        ],
+    },
+    "multi_timeframe_trend": {
+        "long_description": (
+            "Buy on daily pullback recoveries when the weekly trend is up. "
+            "Uses weekly EMA for trend direction, daily EMA for pullback detection, "
+            "MACD histogram for momentum confirmation, and ATR-based trailing stop."
+        ),
+        "combinations": [
+            {
+                "name": "Default",
+                "description": "Standard multi-timeframe trend settings.",
+                "params": {
+                    "weekly_ema_period": 50,
+                    "daily_ema_period": 21,
+                    "pullback_lookback": 3,
+                    "macd_fast": 12,
+                    "macd_slow": 26,
+                    "macd_signal": 9,
+                    "macd_exit_days": 3,
+                    "atr_period": 14,
+                    "atr_stop_mult": 2.0,
+                    "trailing_high_period": 10,
+                    "max_hold_days": 30,
+                    "hard_stop_pct": 0.07,
+                },
+            },
+        ],
+    },
+}
+
+
+def _param_label(name: str) -> str:
+    """Convert snake_case param name to a human-readable label."""
+    return name.replace("_", " ").title()
+
+
+def _build_strategy_doc(name: str, cls: type) -> StrategyDoc:
+    instance = cls()
+    params_raw = STRATEGY_PARAMS.get(name, [])
+    docs_data = STRATEGY_DOCS_DATA.get(name, {})
+
+    param_docs = [
+        ParamDoc(
+            **p,
+            label=_param_label(p["name"]),
+            description="Controls the " + p["name"].replace("_", " ") + " parameter.",
+            impact="",
+        )
+        for p in params_raw
+    ]
+
+    combinations = [
+        StrategyCombination(**c)
+        for c in docs_data.get("combinations", [])
+    ]
+
+    return StrategyDoc(
+        name=name,
+        description=instance.description,
+        long_description=docs_data.get("long_description", instance.description),
+        params=param_docs,
+        combinations=combinations,
+    )
+
+
 @router.get("/strategies", response_model=list[StrategyInfo])
 def list_strategies() -> list[StrategyInfo]:
     results = []
@@ -129,3 +263,8 @@ def list_strategies() -> list[StrategyInfo]:
             )
         )
     return results
+
+
+@router.get("/strategies/docs", response_model=list[StrategyDoc])
+def list_strategy_docs() -> list[StrategyDoc]:
+    return [_build_strategy_doc(name, cls) for name, cls in STRATEGIES.items()]

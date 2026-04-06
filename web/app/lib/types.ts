@@ -99,7 +99,7 @@ export interface StrategyCombination {
 export interface StrategyDoc {
   name: string
   description: string
-  longDescription: string
+  long_description: string
   params: ParamDoc[]
   combinations: StrategyCombination[]
 }

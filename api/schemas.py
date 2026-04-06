@@ -92,6 +92,32 @@ class StrategyInfo(BaseModel):
     params: list[ParamInfo]
 
 
+class ParamDoc(BaseModel):
+    name: str
+    type: str  # "int" or "float"
+    default: float
+    min: float
+    max: float
+    step: float
+    label: str  # Human-readable, e.g. "Fast EMA Period"
+    description: str  # What it controls and why it matters
+    impact: str  # How changing it affects behavior
+
+
+class StrategyCombination(BaseModel):
+    name: str  # e.g. "Conservative"
+    description: str  # Tradeoff explanation
+    params: dict[str, float]  # Exact param values
+
+
+class StrategyDoc(BaseModel):
+    name: str
+    description: str  # Short description (same as existing)
+    long_description: str  # Extended strategy logic explanation
+    params: list[ParamDoc]
+    combinations: list[StrategyCombination]
+
+
 class SymbolInfo(BaseModel):
     symbol: str
     group: str

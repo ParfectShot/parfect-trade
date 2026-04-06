@@ -13,7 +13,7 @@ export function StrategyDocs({ doc, onApplyCombination }: StrategyDocsProps) {
         <h3 className="text-xs font-semibold uppercase tracking-wider text-text-muted mb-2">
           Overview
         </h3>
-        <p className="text-text/80 leading-relaxed">{doc.longDescription}</p>
+        <p className="text-text/80 leading-relaxed">{doc.long_description}</p>
       </section>
 
       {/* Parameters */}
