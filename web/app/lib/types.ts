@@ -76,6 +76,34 @@ export interface ParamInfo {
   step: number
 }
 
+// --- Strategy documentation (GET /api/strategies/docs) ---
+
+export interface ParamDoc {
+  name: string
+  type: 'int' | 'float'
+  default: number
+  min: number
+  max: number
+  step: number
+  label: string
+  description: string
+  impact: string
+}
+
+export interface StrategyCombination {
+  name: string
+  description: string
+  params: Record<string, number>
+}
+
+export interface StrategyDoc {
+  name: string
+  description: string
+  longDescription: string
+  params: ParamDoc[]
+  combinations: StrategyCombination[]
+}
+
 export interface StrategyInfo {
   name: string
   description: string

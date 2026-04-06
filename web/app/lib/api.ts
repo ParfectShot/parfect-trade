@@ -2,6 +2,7 @@ import type {
   BacktestRequest,
   BacktestResponse,
   CompareRequest,
+  StrategyDoc,
   StrategyInfo,
 } from './types'
 
@@ -24,6 +25,10 @@ async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
 
 export function getStrategies(): Promise<StrategyInfo[]> {
   return apiFetch('/api/strategies')
+}
+
+export function getStrategyDocs(): Promise<StrategyDoc[]> {
+  return apiFetch('/api/strategies/docs')
 }
 
 export function getSymbols(): Promise<Record<string, string[]>> {

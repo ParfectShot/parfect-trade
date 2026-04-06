@@ -1,8 +1,18 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState } from 'react'
+import { useQuery, queryOptions } from '@tanstack/react-query'
 import type { BacktestSearch, StrategyInfo } from '~/lib/types'
+import { getStrategyDocs } from '~/lib/api'
 import { ParamSlider } from '~/components/ui/ParamSlider'
 import { SymbolSearch } from '~/components/ui/SymbolSearch'
+import { Drawer } from '~/components/ui/Drawer'
+import { StrategyDocs } from '~/components/backtest/StrategyDocs'
 import clsx from 'clsx'
+
+const strategyDocsQueryOptions = queryOptions({
+  queryKey: ['strategy-docs'],
+  queryFn: getStrategyDocs,
+  staleTime: Infinity,
+})
 
 const PERIODS = ['1y', '2y', '3y', '5y'] as const
 
@@ -20,6 +30,9 @@ export function StrategyForm({
   onUpdate,
 }: StrategyFormProps) {
   const selectedStrategy = strategies.find((s) => s.name === search.strategy)
+  const [docsOpen, setDocsOpen] = useState(false)
+  const docsQuery = useQuery(strategyDocsQueryOptions)
+  const selectedDoc = docsQuery.data?.find((d) => d.name === search.strategy)
 
   return (
     <div className="space-y-3">
@@ -38,38 +51,62 @@ export function StrategyForm({
           <label className="block text-xs text-text-muted mb-1">
             Strategy
           </label>
-          <select
-            value={search.strategy ?? ''}
-            onChange={(e) => {
-              const name = e.target.value
-              const strat = strategies.find((s) => s.name === name)
+          <div className="flex items-center gap-1.5">
+            <select
+              value={search.strategy ?? ''}
+              onChange={(e) => {
+                const name = e.target.value
+                const strat = strategies.find((s) => s.name === name)
 
-              // Clear ALL strategy param keys to remove stale params from previous strategy
-              const clearParams: Record<string, undefined> = {}
-              for (const s of strategies) {
-                for (const p of s.params) {
-                  clearParams[p.name] = undefined
+                // Clear ALL strategy param keys to remove stale params from previous strategy
+                const clearParams: Record<string, undefined> = {}
+                for (const s of strategies) {
+                  for (const p of s.params) {
+                    clearParams[p.name] = undefined
+                  }
                 }
-              }
 
-              // Set new strategy defaults
-              const paramDefaults: Record<string, number> = {}
-              if (strat) {
-                for (const p of strat.params) {
-                  paramDefaults[p.name] = p.default
+                // Set new strategy defaults
+                const paramDefaults: Record<string, number> = {}
+                if (strat) {
+                  for (const p of strat.params) {
+                    paramDefaults[p.name] = p.default
+                  }
                 }
-              }
-              onUpdate({ ...clearParams, strategy: name || undefined, ...paramDefaults })
-            }}
-            className="w-full h-9 rounded-md border border-border bg-surface px-3 text-sm text-text focus:outline-none focus:border-accent"
-          >
-            <option value="">Select...</option>
-            {strategies.map((s) => (
-              <option key={s.name} value={s.name}>
-                {s.name.replace(/_/g, ' ')}
-              </option>
-            ))}
-          </select>
+                onUpdate({ ...clearParams, strategy: name || undefined, ...paramDefaults })
+              }}
+              className="w-full h-9 rounded-md border border-border bg-surface px-3 text-sm text-text focus:outline-none focus:border-accent"
+            >
+              <option value="">Select...</option>
+              {strategies.map((s) => (
+                <option key={s.name} value={s.name}>
+                  {s.name.replace(/_/g, ' ')}
+                </option>
+              ))}
+            </select>
+            {search.strategy && (
+              <button
+                onClick={() => setDocsOpen(true)}
+                title="Strategy docs"
+                className="flex-shrink-0 w-9 h-9 flex items-center justify-center rounded-md border border-border bg-surface text-text-muted hover:text-accent hover:border-accent/40 transition-colors"
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <circle cx="8" cy="8" r="6.5" />
+                  <path d="M6 6.5a2 2 0 0 1 3.94.5c0 1-1.44 1.5-1.44 1.5" />
+                  <circle cx="8" cy="11" r="0.5" fill="currentColor" stroke="none" />
+                </svg>
+              </button>
+            )}
+          </div>
         </div>
 
         <div className="min-w-[100px]">
@@ -140,6 +177,33 @@ export function StrategyForm({
           ))}
         </div>
       )}
+
+      {/* Strategy docs drawer */}
+      <Drawer
+        open={docsOpen}
+        onClose={() => setDocsOpen(false)}
+        title={
+          selectedDoc
+            ? selectedDoc.name.replace(/_/g, ' ')
+            : 'Strategy Documentation'
+        }
+      >
+        {selectedDoc ? (
+          <StrategyDocs
+            doc={selectedDoc}
+            onApplyCombination={(params) => {
+              onUpdate(params)
+              setDocsOpen(false)
+            }}
+          />
+        ) : (
+          <p className="text-sm text-text-muted">
+            {docsQuery.isLoading
+              ? 'Loading documentation...'
+              : 'No documentation available for this strategy.'}
+          </p>
+        )}
+      </Drawer>
     </div>
   )
 }
